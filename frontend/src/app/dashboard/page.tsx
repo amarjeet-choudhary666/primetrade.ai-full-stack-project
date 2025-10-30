@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Header } from '@/components/layout/Header';
 import { TaskList } from '@/components/tasks/TaskList';
@@ -9,14 +9,17 @@ import { isAuthenticated } from '@/lib/auth';
 
 export default function DashboardPage() {
   const router = useRouter();
+  const [isAuthChecked, setIsAuthChecked] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated()) {
+    const auth = isAuthenticated();
+    setIsAuthChecked(true);
+    if (!auth) {
       router.push('/login');
     }
   }, [router]);
 
-  if (!isAuthenticated()) {
+  if (!isAuthChecked) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="relative">
@@ -25,6 +28,10 @@ export default function DashboardPage() {
         </div>
       </div>
     );
+  }
+
+  if (!isAuthenticated()) {
+    return null; // Will redirect
   }
 
   return (

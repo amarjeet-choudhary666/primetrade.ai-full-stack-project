@@ -1,4 +1,5 @@
 import prisma from "../lib/prisma";
+import redisClient from "../lib/redis";
 import { asyncHandler } from "../utils/asyncHandler";
 import { loginSchema, registerSchema } from "../validation/userValidation";
 import { ApiError } from "../utils/apiError";
@@ -138,6 +139,19 @@ export const loginUser = asyncHandler(async (req, res) => {
 
 export const getProfile = asyncHandler(async (req: AuthRequest, res) => {
     const userId = parseInt(req.userId!);
+    const cacheKey = `user:${userId}`;
+
+    // Check cache first
+    try {
+        const cachedUser = await redisClient.get(cacheKey);
+        if (cachedUser) {
+            return res.status(200).json(
+                new ApiResponse(200, JSON.parse(cachedUser), "Profile fetched successfully")
+            );
+        }
+    } catch (error) {
+        console.log('Redis cache miss or error:', (error as Error).message);
+    }
 
     const user = await prisma.user.findUnique({
         where: { id: userId },
@@ -151,6 +165,13 @@ export const getProfile = asyncHandler(async (req: AuthRequest, res) => {
 
     if (!user) {
         throw new ApiError(404, "User not found");
+    }
+
+    // Cache the user data for 10 minutes
+    try {
+        await redisClient.setEx(cacheKey, 600, JSON.stringify(user));
+    } catch (error: any) {
+        console.log('Redis cache set error:', error.message);
     }
 
     return res.status(200).json(
@@ -176,6 +197,14 @@ export const updateProfile = asyncHandler(async (req: AuthRequest, res) => {
             createdAt: true
         }
     });
+
+    // Invalidate cache
+    const cacheKey = `user:${userId}`;
+    try {
+        await redisClient.del(cacheKey);
+    } catch (error) {
+        console.log('Redis cache delete error:', (error as Error).message);
+    }
 
     return res.status(200).json(
         new ApiResponse(200, updatedUser, "Profile updated successfully")

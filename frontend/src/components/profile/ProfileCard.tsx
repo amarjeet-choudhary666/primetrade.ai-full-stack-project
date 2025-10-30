@@ -25,7 +25,7 @@ export const ProfileCard: React.FC = () => {
             const response = await api.getProfile();
             setUserState(response.data);
             setFormData({ name: response.data.name });
-        } catch (error) {
+        } catch {
             setError('Failed to load profile');
         } finally {
             setLoading(false);

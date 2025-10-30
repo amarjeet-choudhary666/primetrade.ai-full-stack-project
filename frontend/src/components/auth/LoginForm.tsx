@@ -128,7 +128,7 @@ export const LoginForm: React.FC = () => {
 
       <div className="mt-8 text-center">
         <p className="text-gray-600">
-          Don't have an account?{' '}
+          {"Don't have an account?"}{' '}
           <button
             onClick={() => router.push('/register')}
             className="text-transparent bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text font-semibold hover:from-blue-700 hover:to-purple-700 transition-all duration-300"
